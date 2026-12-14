@@ -1,6 +1,6 @@
 // Service worker for Tap and speak. Lets the app open and work with no connection.
 // To ship an update, upload the new files; pages are fetched fresh when online.
-const CACHE = 'tap-and-speak-v5';
+const CACHE = 'tap-and-speak-v6';
 const ASSETS = [
   './',
   'index.html',
@@ -45,13 +45,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // The starting cards file: network first so edits to cards.json show up, saved copy when offline.
+  if (url.pathname.endsWith('/cards.json')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+          return res;
+        })
+        .catch(() => caches.match(req).then((hit) => hit || new Response('', { status: 404 })))
+    );
+    return;
+  }
+
   // Everything else: saved copy first.
   event.respondWith(
     caches.match(req).then((hit) => {
       if (hit) return hit;
       return fetch(req).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req, copy));
+        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
         return res;
       });
     })

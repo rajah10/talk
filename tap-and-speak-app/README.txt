@@ -18,6 +18,16 @@ STEP 2: INSTALL IT
   iPhone or iPad (Safari): open your link, tap the Share button, then Add to Home Screen.
   Computer (Chrome or Edge): click the install icon at the right end of the address bar.
 
+KEEPING YOUR CARDS IN GIT
+  The app keeps cards inside the phone's browser, not in your repository, so git cannot
+  see them. To put them in git:
+  1. Open the app and go to the Backup tab.
+  2. Tap Download cards.json (keep that exact name).
+  3. Copy cards.json into your repository, next to index.html, then commit and push.
+  A new install then starts with those cards. On a phone that already has the app, open
+  the Backup tab and tap "Load cards.json from the app" to add any new cards.
+  To move cards to another device, use "Restore from a file" on the Backup tab.
+
 GOOD TO KNOW
   - After the first open, the app works with no internet connection.
   - Opening index.html straight from your files still works as a normal page, but it
