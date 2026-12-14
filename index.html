@@ -679,7 +679,7 @@ button { font: inherit; cursor: pointer; }
 
   /* ---------- zoom: a tapped card fills a 16:9 stage, is read 5 times, 15 seconds apart ---------- */
   var SEG = 15000, READS = 5, TOTAL = SEG * READS;
-  var zCard = null, zStart = 0, zTick = null, zRead = 0, zLock = null;
+  var zCard = null, zStart = 0, zTick = null, zRead = 0, zLock = null, zEndTimer = null;
   var CIRC = 2 * Math.PI * 36;
   function buildPips() {
     var box = $('pips'); box.textContent = '';
@@ -702,7 +702,7 @@ button { font: inherit; cursor: pointer; }
   }
   function zoomStep() {
     var elapsed = Date.now() - zStart;
-    if (elapsed >= TOTAL) { closeZoom(false); return; }
+    if (elapsed >= TOTAL) { closeZoom(true); return; }
     var phase = Math.min(READS - 1, Math.floor(elapsed / SEG));
     if (elapsed < SEG * READS && phase >= zRead) { zRead = phase + 1; speak(zCard, $('zstage')); }
     paintZoom(elapsed);
@@ -730,12 +730,13 @@ button { font: inherit; cursor: pointer; }
     clearInterval(zTick);
     zoomStep();
     zTick = setInterval(zoomStep, 100);
+    clearTimeout(zEndTimer); zEndTimer = setTimeout(zoomStep, TOTAL + 50);
     wake();
     document.addEventListener('keydown', onZoomKey);
     $('zclose').focus();
   }
   function closeZoom(stopSpeech) {
-    clearInterval(zTick); zTick = null;
+    clearInterval(zTick); zTick = null; clearTimeout(zEndTimer);
     if (stopSpeech && synth) synth.cancel();
     if (zLock) { try { zLock.release(); } catch (e) {} zLock = null; }
     $('zoom').hidden = true;
@@ -748,6 +749,8 @@ button { font: inherit; cursor: pointer; }
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && zCard) { wake(); zoomStep(); }
   });
+  window.addEventListener('focus', function () { if (zCard) zoomStep(); });
+  window.addEventListener('pageshow', function () { if (zCard) zoomStep(); });
   $('zclose').addEventListener('click', function () { closeZoom(true); });
   $('zstage').addEventListener('click', function () { if (zCard) speak(zCard, $('zstage')); });
   $('zstage').addEventListener('keydown', function (ev) {
