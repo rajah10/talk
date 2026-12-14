@@ -1,0 +1,29 @@
+TAP AND SPEAK: INSTALLABLE PHONE APP
+
+Files in this folder (keep them together):
+  index.html, sw.js, manifest.webmanifest, and the four icon .png files.
+
+STEP 1: PUT IT ONLINE (free, a couple of minutes)
+Installable apps must be served over https, so the folder needs a web address.
+Pick one:
+  - Netlify Drop: open app.netlify.com/drop and drag this whole folder onto the page.
+    You get a link right away.
+  - GitHub Pages: upload these files to a repository, then turn on Pages in the
+    repository Settings.
+  - Cloudflare Pages: create a project and upload this folder.
+
+STEP 2: INSTALL IT
+  Android (Chrome): open your link, then tap "Install app" on the page, or use the
+    browser menu and choose Install app.
+  iPhone or iPad (Safari): open your link, tap the Share button, then Add to Home Screen.
+  Computer (Chrome or Edge): click the install icon at the right end of the address bar.
+
+GOOD TO KNOW
+  - After the first open, the app works with no internet connection.
+  - Opening index.html straight from your files still works as a normal page, but it
+    cannot be installed that way.
+  - Cards are saved on the device, in the browser the app was installed from. They do
+    not sync to your other devices, and clearing the browser's site data deletes them.
+  - Words are read with the voices built into the phone. If a language sounds wrong or
+    stays silent, add that language's voice in the phone's text-to-speech settings.
+  - To update the app later, upload the new files over the old ones.
