@@ -373,7 +373,7 @@ button { font: inherit; cursor: pointer; }
 
     <div class="bk">
       <h3>Load the starting cards from the app files</h3>
-      <p>Reads the cards.json that is published online with the app (in your GitHub repository, next to index.html) and adds any cards this device does not have yet. It cannot read a file saved on this phone. For that, use Restore from a file above.</p>
+      <p>If your repository has a cards.json file next to index.html, a new install starts with those cards. This button adds any cards from that file that this device does not have yet.</p>
       <button type="button" class="quiet" id="loadRepoBtn">Load cards.json from the app</button>
     </div>
 
@@ -578,8 +578,7 @@ button { font: inherit; cursor: pointer; }
         };
         cleanup();
       } else {
-        return fetchStarting().then(function (r) {
-          var b = r.state === 'ok' ? r.data : null;
+        return fetchStarting().then(function (b) {
           if (b && (b.cards.length || b.cats.length)) { state.cats = b.cats; state.cards = b.cards; }
           else { var ex = exampleData(); state.cats = ex.cats; state.cards = ex.cards; }
           cleanup();
@@ -1119,14 +1118,11 @@ button { font: inherit; cursor: pointer; }
     return { cats: cats, cards: cards };
   }
   function fetchStarting() {
-    // resolves { state: 'ok' | 'missing' | 'bad' | 'off', data }
-    if (!window.fetch) return Promise.resolve({ state: 'off' });
-    return fetch('cards.json', { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) return { state: 'missing' };
-      return r.text().then(function (t) {
-        try { return { state: 'ok', data: parseBackup(t) }; } catch (e) { return { state: 'bad' }; }
-      });
-    }).catch(function () { return { state: 'off' }; });
+    if (!window.fetch) return Promise.resolve(null);
+    return fetch('cards.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (t) { return t ? parseBackup(t) : null; })
+      .catch(function () { return null; });
   }
   function setBk(text, good) {
     var m = $('bkMsg');
@@ -1209,13 +1205,9 @@ button { font: inherit; cursor: pointer; }
   });
   $('loadRepoBtn').addEventListener('click', function () {
     setBk('Looking for cards.json...', true);
-    var where = '';
-    try { where = new URL('cards.json', location.href).href; } catch (e) {}
-    fetchStarting().then(function (r) {
-      if (r.state === 'ok') { doRestore(JSON.stringify(Object.assign({ app: 'tap-and-speak', version: 1 }, r.data)), 'add', true); return; }
-      if (r.state === 'bad') { setBk('A cards.json was found at ' + where + ' but it is not a valid backup from this app. Download a new one from this tab, upload it to GitHub, and try again.', false); return; }
-      if (r.state === 'off') { setBk('Could not check for cards.json. Check your internet connection and try again.', false); return; }
-      setBk('No cards.json was found online at ' + where + '. The file must be uploaded to GitHub next to index.html, with that exact name. A file that is only on your computer or phone is not enough. To use a file stored on this device, choose it under Restore from a file above.', false);
+    fetchStarting().then(function (b) {
+      if (!b) { setBk('No cards.json was found with the app. Put one in your repository next to index.html and upload it.', false); return; }
+      doRestore(JSON.stringify(Object.assign({ app: 'tap-and-speak', version: 1 }, b)), 'add', true);
     });
   });
 
