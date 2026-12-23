@@ -236,7 +236,7 @@ button { font: inherit; cursor: pointer; }
   padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
 }
 .sheet[hidden] { display: none; }
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; width: 100%; max-width: 440px; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .actions .spacer { flex: 1; }
 @media (min-width: 600px) { .sheet { align-items: center; } }
@@ -265,6 +265,14 @@ button { font: inherit; cursor: pointer; }
 #bkMsg:empty { display: none; }
 #bkMsg.good { color: var(--accent); font-weight: 500; }
 
+.recrow { display: flex; flex-wrap: wrap; gap: 8px; }
+.recfield { min-width: 220px; }
+.quiet.live { border-color: var(--danger); color: var(--danger); font-weight: 600; }
+.recbadge { position: absolute; left: 12px; top: 12px; width: 30px; height: 30px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; color: var(--accent); pointer-events: none; }
+.recbadge svg { width: 16px; height: 16px; }
+.fhint { font-size: 0.8rem; color: var(--muted); max-width: 40ch; }
+.fhint:empty { display: none; }
+
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:active { transform: none; } }
 @media (max-width: 480px) { select { min-width: 0; width: 100%; } .controls, .controls .field { width: 100%; } input[type="range"] { width: 100%; } }
 </style>
@@ -292,13 +300,18 @@ button { font: inherit; cursor: pointer; }
   <header class="top">
     <div>
       <h1>Tap and speak</h1>
-      <p class="sub">Tap a card to see it full screen. The word is read 5 times, 15 seconds apart. Make new cards in the Add card tab.</p>
+      <p class="sub">Tap a card to see it full screen. The word is read 5 times, 7 seconds apart. Make new cards in the Add card tab.</p>
     </div>
     <div class="controls">
       <div class="field">
         <label for="lang">Language</label>
         <select id="lang"></select>
       </div>
+      <div class="field">
+        <label for="voiceSel">Voice</label>
+        <select id="voiceSel"></select>
+      </div>
+      <button type="button" class="quiet" id="sampleBtn">Hear a sample</button>
       <div class="field">
         <label for="rate">Speed <output id="rateOut" for="rate"></output></label>
         <input type="range" id="rate" min="0.1" max="1.4" step="0.1">
@@ -326,6 +339,7 @@ button { font: inherit; cursor: pointer; }
       <div class="field grow">
         <label for="word">Word or phrase</label>
         <input id="word" type="text" maxlength="80" autocomplete="off" placeholder="For example: butterfly">
+        <span id="wordHint" class="fhint"></span>
       </div>
       <div class="field">
         <label for="addCat">Category</label>
@@ -334,6 +348,16 @@ button { font: inherit; cursor: pointer; }
       <div class="field">
         <label for="pic">Picture (optional)</label>
         <input id="pic" type="file" accept="image/*">
+      </div>
+      <div class="field recfield" id="recAdd">
+        <label>Your own voice (optional)</label>
+        <div class="recrow">
+          <button type="button" class="quiet" data-r="rec">Record</button>
+          <button type="button" class="quiet" data-r="play" hidden>Play</button>
+          <button type="button" class="quiet danger" data-r="del" hidden>Remove</button>
+        </div>
+        <span class="fhint" data-r="stat" role="status" aria-live="polite"></span>
+        <span class="fhint">Up to 6 seconds. When a card has a recording, the app plays it instead of the computer voice.</span>
       </div>
       <div class="preview" id="preview" hidden>
         <img id="previewImg" alt="Preview of the chosen picture">
@@ -351,7 +375,7 @@ button { font: inherit; cursor: pointer; }
 
     <div class="bk">
       <h3>Save your cards to a file</h3>
-      <p>Downloads one file named cards.json with all your categories, words and pictures. Keep that name. Copy the file into your repository next to index.html, then commit and push it.</p>
+      <p>Downloads one file named cards.json with all your categories, words, pictures and voice recordings. Keep that name. Copy the file into your repository next to index.html, then commit and push it.</p>
       <button type="button" class="primary" id="exportBtn">Download cards.json</button>
       <p>If nothing downloads, open the installed app or the page in a normal browser tab. Downloads can be blocked inside previews.</p>
     </div>
@@ -417,6 +441,16 @@ button { font: inherit; cursor: pointer; }
       <label for="editCat">Category</label>
       <select id="editCat"></select>
     </div>
+    <div class="field recfield" id="recEdit">
+      <label>Your own voice (optional)</label>
+      <div class="recrow">
+        <button type="button" class="quiet" data-r="rec">Record</button>
+        <button type="button" class="quiet" data-r="play" hidden>Play</button>
+        <button type="button" class="quiet danger" data-r="del" hidden>Remove</button>
+      </div>
+      <span class="fhint" data-r="stat" role="status" aria-live="polite"></span>
+      <span class="fhint">Up to 6 seconds. When a card has a recording, the app plays it instead of the computer voice.</span>
+    </div>
     <p id="editMsg" class="msg" role="alert"></p>
     <div class="actions">
       <button type="button" class="quiet danger" id="editDelete">Delete card</button>
@@ -432,7 +466,7 @@ button { font: inherit; cursor: pointer; }
     <div class="zhead">
       <div id="ring" class="ring" aria-hidden="true">
         <svg viewBox="0 0 80 80"><circle class="track" cx="40" cy="40" r="36"></circle><circle id="ringProg" class="prog" cx="40" cy="40" r="36"></circle></svg>
-        <span id="ringSecs" class="secs">15</span>
+        <span id="ringSecs" class="secs">7</span>
       </div>
       <div class="zinfo">
         <span id="zstatus" class="zstatus" role="status" aria-live="polite"></span>
@@ -510,7 +544,7 @@ button { font: inherit; cursor: pointer; }
   }
 
   /* ---------- state and storage (IndexedDB, localStorage fallback) ---------- */
-  var state = { v: 2, cats: [], cards: [], lang: 'ta-IN', rate: 0.2, view: 'all' };
+  var state = { v: 2, cats: [], cards: [], lang: 'ta-IN', rate: 0.2, view: 'all', voices: {} };
   var undoData = null, toastTimer = null, saveTimer = null;
 
   var dbp = null;
@@ -574,7 +608,8 @@ button { font: inherit; cursor: pointer; }
           cards: s.cards.map(function (c) { c.cat = c.cat || null; return c; }),
           lang: old ? 'ta-IN' : (s.lang || 'ta-IN'),
           rate: old ? 0.2 : (+s.rate || 0.2),
-          view: s.view || 'all'
+          view: s.view || 'all',
+          voices: (s.voices && typeof s.voices === 'object') ? s.voices : {}
         };
         cleanup();
       } else {
@@ -637,30 +672,94 @@ button { font: inherit; cursor: pointer; }
   var voices = [], speakId = 0;
   var note = $('voiceNote');
   function norm(t) { return String(t || '').toLowerCase().replace('_', '-'); }
-  function pickVoice(tag) {
-    var want = norm(tag), i, v;
-    for (i = 0; i < voices.length; i++) if (norm(voices[i].lang) === want) return voices[i];
-    var al = ALIASES[tag] || [];
-    for (i = 0; i < voices.length; i++) { v = norm(voices[i].lang); if (al.indexOf(v) > -1) return voices[i]; }
-    var base = want.split('-')[0];
-    for (i = 0; i < voices.length; i++) if (norm(voices[i].lang).split('-')[0] === base) return voices[i];
-    return null;
+  function langVoices(tag) {
+    var want = norm(tag), base = want.split('-')[0], al = ALIASES[tag] || [], out = [];
+    voices.forEach(function (v) {
+      var l = norm(v.lang);
+      if (l === want || al.indexOf(l) > -1) out.push({ v: v, exact: 1 });
+      else if (l.split('-')[0] === base) out.push({ v: v, exact: 0 });
+    });
+    return out;
   }
+  function quality(v) {
+    var n = (v.name || '').toLowerCase(), q = 0;
+    if (/natural|neural|enhanced|premium|wavenet|studio/.test(n)) q += 5;
+    if (/online/.test(n)) q += 2;
+    if (/google/.test(n)) q += 2;
+    if (/compact|espeak|robot|novelty|festival/.test(n)) q -= 6;
+    return q;
+  }
+  function bestVoice(tag) {
+    var list = langVoices(tag), best = null, bs = -99;
+    list.forEach(function (o) {
+      var sc = o.exact * 10 + quality(o.v);
+      if (sc > bs) { bs = sc; best = o.v; }
+    });
+    return best;
+  }
+  function pickVoice(tag) {
+    var uri = state.voices && state.voices[tag];
+    if (uri) {
+      for (var i = 0; i < voices.length; i++) if (voices[i].voiceURI === uri) return voices[i];
+    }
+    return bestVoice(tag);
+  }
+  function renderVoiceSelect() {
+    var sel = $('voiceSel'); sel.textContent = '';
+    var o = document.createElement('option'); o.value = ''; o.textContent = 'Best available (automatic)'; sel.appendChild(o);
+    langVoices(state.lang).forEach(function (x) {
+      var op = document.createElement('option');
+      op.value = x.v.voiceURI;
+      op.textContent = x.v.name + (x.v.localService ? '' : ' (online)');
+      sel.appendChild(op);
+    });
+    var saved = state.voices && state.voices[state.lang];
+    var has = saved && Array.prototype.some.call(sel.options, function (p) { return p.value === saved; });
+    sel.value = has ? saved : '';
+  }
+  function updateHint() {
+    $('wordHint').textContent = norm(state.lang).indexOf('ta') === 0
+      ? 'For Tamil, type the word in Tamil letters (for example \u0b85\u0bae\u0bcd\u0bae\u0bbe). English letters will not sound right.'
+      : '';
+  }
+  var SAMPLES = { ta: '\u0bb5\u0ba3\u0b95\u0bcd\u0b95\u0bae\u0bcd', hi: '\u0928\u092e\u0938\u094d\u0924\u0947', en: 'Hello', es: 'Hola', fr: 'Bonjour', de: 'Hallo', it: 'Ciao', pt: 'Ol\u00e1', zh: '\u4f60\u597d', ja: '\u3053\u3093\u306b\u3061\u306f', ko: '\uc548\ub155\ud558\uc138\uc694', ar: '\u0645\u0631\u062d\u0628\u0627', ru: '\u041f\u0440\u0438\u0432\u0435\u0442', th: '\u0e2a\u0e27\u0e31\u0e2a\u0e14\u0e35', he: '\u05e9\u05dc\u05d5\u05dd' };
   function updateNote() {
     if (!synth) { note.textContent = 'This browser cannot read text aloud. Try Chrome, Edge, Safari or Firefox.'; note.className = 'note warn'; return; }
     if (!voices.length) { note.textContent = ''; note.className = 'note'; return; }
-    var v = pickVoice(state.lang);
-    if (v) { note.textContent = 'Voice: ' + v.name + ' (' + v.lang + ')'; note.className = 'note'; }
-    else { note.textContent = 'This device has no voice for this language, so it may read with a default voice. Install one in your device settings under text-to-speech.'; note.className = 'note warn'; }
+    var v = pickVoice(state.lang), t, warn = false;
+    if (v) t = 'Voice: ' + v.name + ' (' + v.lang + ').';
+    else { t = 'This device has no voice for this language, so it may read with a default voice. Install one in your phone settings under text-to-speech.'; warn = true; }
+    if (state.rate <= 0.3) t += ' Very slow speeds can sound robotic. Try 0.5x or higher if the voice sounds rough.';
+    note.textContent = t; note.className = warn ? 'note warn' : 'note';
   }
-  function loadVoices() { voices = synth ? synth.getVoices() : []; updateNote(); }
+  function loadVoices() { voices = synth ? synth.getVoices() : []; renderVoiceSelect(); updateNote(); }
   if (synth) {
     loadVoices();
     if (synth.addEventListener) synth.addEventListener('voiceschanged', loadVoices);
     else synth.onvoiceschanged = loadVoices;
   }
+  var player = null;
+  function stopAudio() { if (player) { try { player.pause(); } catch (e) {} } }
+  function playRecording(card, node) {
+    var id = ++speakId;
+    if (synth) synth.cancel();
+    var live = document.querySelectorAll('.speaking');
+    for (var i = 0; i < live.length; i++) live[i].classList.remove('speaking');
+    // one shared audio element, so phones that only allow sound after a tap keep allowing it for timed repeats
+    if (!player) player = new Audio();
+    try { player.pause(); } catch (e) {}
+    var done = function () { if (id === speakId && node) node.classList.remove('speaking'); };
+    player.onended = done; player.onerror = done;
+    player.src = card.audio; player.volume = 1;
+    if (node) node.classList.add('speaking');
+    var pr = player.play();
+    if (pr && pr.catch) pr.catch(done);
+  }
   function speak(card, node) {
+    if (card.audio) { playRecording(card, node); return; }
     if (!synth) { updateNote(); return; }
+    stopAudio();
+    if (!voices.length) { try { voices = synth.getVoices(); } catch (e) {} }
     var id = ++speakId;
     synth.cancel();
     var live = document.querySelectorAll('.speaking');
@@ -668,17 +767,19 @@ button { font: inherit; cursor: pointer; }
     var u = new SpeechSynthesisUtterance(card.word);
     u.lang = state.lang;
     var v = pickVoice(state.lang);
-    if (v) u.voice = v;
+    if (v) { u.voice = v; u.lang = v.lang; }
     u.rate = state.rate;
+    u.pitch = 1;
     u.volume = 1;
     var done = function () { if (id === speakId && node) node.classList.remove('speaking'); };
     u.onend = done; u.onerror = done;
     if (node) node.classList.add('speaking');
-    synth.speak(u);
+    // a short pause after cancel() keeps some phones from dropping the new word
+    setTimeout(function () { if (id === speakId) synth.speak(u); }, 60);
   }
 
   /* ---------- zoom: a tapped card fills a 16:9 stage, is read 5 times, 15 seconds apart ---------- */
-  var SEG = 15000, READS = 5, TOTAL = SEG * READS;
+  var SEG = 7000, READS = 5, TOTAL = SEG * READS;
   var zCard = null, zStart = 0, zTick = null, zRead = 0, zLock = null, zEndTimer = null;
   var CIRC = 2 * Math.PI * 36;
   function buildPips() {
@@ -737,7 +838,7 @@ button { font: inherit; cursor: pointer; }
   }
   function closeZoom(stopSpeech) {
     clearInterval(zTick); zTick = null; clearTimeout(zEndTimer);
-    if (stopSpeech && synth) synth.cancel();
+    if (stopSpeech) { if (synth) synth.cancel(); stopAudio(); }
     if (zLock) { try { zLock.release(); } catch (e) {} zLock = null; }
     $('zoom').hidden = true;
     $('zstage').classList.remove('speaking');
@@ -768,7 +869,7 @@ button { font: inherit; cursor: pointer; }
       t.setAttribute('aria-selected', on ? 'true' : 'false');
       t.tabIndex = on ? 0 : -1;
     });
-    if (name === 'add') $('formOk').hidden = true;
+    if (name === 'add') $('formOk').hidden = true; else recAdd.cancel();
     if (name === 'backup') { updateBackupSummary(); setBk('', false); }
     if (focus) $(TAB_IDS[name][0]).focus();
   }
@@ -820,7 +921,7 @@ button { font: inherit; cursor: pointer; }
   function cardEl(c) {
     var wrap = el('div', 'cardwrap');
     var btn = el('button', 'card'); btn.type = 'button';
-    btn.setAttribute('aria-label', 'Hear ' + c.word);
+    btn.setAttribute('aria-label', 'Hear ' + c.word + (c.audio ? ' (your recording)' : ''));
     var pic = el('span', 'pic');
     if (c.img) { var im = document.createElement('img'); im.src = c.img; im.alt = ''; pic.appendChild(im); }
     else pic.innerHTML = SPEAKER;
@@ -835,6 +936,11 @@ button { font: inherit; cursor: pointer; }
     ed.innerHTML = PENCIL;
     ed.addEventListener('click', function () { openEdit(c.id); });
     wrap.appendChild(btn); wrap.appendChild(ed);
+    if (c.audio) {
+      var bd = el('span', 'recbadge'); bd.title = 'Your recording';
+      bd.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+      wrap.appendChild(bd);
+    }
     return wrap;
   }
   function gridEl(cards) {
@@ -955,11 +1061,13 @@ button { font: inherit; cursor: pointer; }
     $('editMsg').textContent = '';
     $('editWord').value = c.word;
     fillCatSelect($('editCat'), c.cat);
+    recEdit.set(c.audio);
     $('sheet').hidden = false;
     document.addEventListener('keydown', onKey);
     $('editWord').focus();
   }
   function closeEdit() {
+    recEdit.cancel();
     var id = editId;
     editId = null;
     $('sheet').hidden = true;
@@ -975,17 +1083,105 @@ button { font: inherit; cursor: pointer; }
     if (!word) { $('editMsg').textContent = 'The word cannot be empty.'; return; }
     var c = state.cards.filter(function (x) { return x.id === editId; })[0];
     if (!c) { closeEdit(); return; }
-    c.word = word; c.cat = $('editCat').value || null; delete c.example;
+    if (recEdit.busy()) { $('editMsg').textContent = 'Tap Stop to finish the recording first.'; return; }
+    c.word = word; c.cat = $('editCat').value || null; c.audio = recEdit.get() || null; delete c.example;
     cleanup(); save(); closeEdit(); renderAll();
   });
   $('editDelete').addEventListener('click', function () {
     var id = editId;
     snapshot();
     state.cards = state.cards.filter(function (x) { return x.id !== id; });
+    recEdit.cancel();
     editId = null; $('sheet').hidden = true; document.removeEventListener('keydown', onKey);
     cleanup(); save(); renderAll();
     showToast('Card deleted', true);
   });
+
+  /* ---------- voice recorder ---------- */
+  var MAX_REC = 6000;
+  function recMime() {
+    var c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+    for (var i = 0; i < c.length; i++) if (MediaRecorder.isTypeSupported(c[i])) return c[i];
+    return '';
+  }
+  function makeRecorder(root) {
+    var q = function (n) { return root.querySelector('[data-r="' + n + '"]'); };
+    var recB = q('rec'), playB = q('play'), delB = q('del'), stat = q('stat');
+    var data = null, mr = null, stream = null, chunks = [], timer = null, tick = null, pv = null, discard = false, t0 = 0;
+    function say(t) { stat.textContent = t; }
+    function ui() {
+      playB.hidden = !data || !!mr; delB.hidden = !data || !!mr;
+      recB.textContent = mr ? 'Stop' : (data ? 'Record again' : 'Record');
+      recB.classList.toggle('live', !!mr);
+    }
+    function release() {
+      if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+      clearTimeout(timer); clearInterval(tick);
+    }
+    function stopPv() { if (pv) { try { pv.pause(); } catch (e) {} pv = null; } }
+    function start() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        say('This browser cannot record here. Open the installed app or a normal browser tab.'); return;
+      }
+      stopPv(); stopAudio(); if (synth) synth.cancel();
+      say('Asking for the microphone...');
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+        var type = recMime(), r;
+        try { r = type ? new MediaRecorder(s, { mimeType: type }) : new MediaRecorder(s); }
+        catch (e) { s.getTracks().forEach(function (t) { t.stop(); }); say('Recording is not supported on this device.'); return; }
+        stream = s; chunks = []; discard = false; mr = r;
+        r.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        r.onstop = function () {
+          var keep = !discard, mime = r.mimeType || type || 'audio/webm';
+          mr = null; release();
+          if (!keep) { ui(); return; }
+          var blob = new Blob(chunks, { type: mime });
+          if (blob.size < 800) { say('Nothing was recorded. Try again and speak closer to the microphone.'); ui(); return; }
+          var fr = new FileReader();
+          fr.onload = function () { data = String(fr.result); say('Saved. Tap Play to hear it.'); ui(); };
+          fr.onerror = function () { say('The recording could not be saved.'); ui(); };
+          fr.readAsDataURL(blob);
+        };
+        r.start(); t0 = Date.now(); ui();
+        var upd = function () {
+          var left = Math.max(0, Math.ceil((MAX_REC - (Date.now() - t0)) / 1000));
+          say('Recording. ' + left + ' seconds left. Tap Stop when you are done.');
+        };
+        upd(); tick = setInterval(upd, 250);
+        timer = setTimeout(function () { if (mr && mr.state === 'recording') mr.stop(); }, MAX_REC);
+      }).catch(function (e) {
+        var n = e && e.name;
+        say(n === 'NotAllowedError' || n === 'SecurityError'
+          ? 'The microphone is blocked. Allow the microphone for this site in your browser settings, then try again. Recording does not work inside previews.'
+          : (n === 'NotFoundError' ? 'No microphone was found on this device.' : 'The microphone could not be started.'));
+      });
+    }
+    recB.addEventListener('click', function () { if (mr) { if (mr.state === 'recording') mr.stop(); } else start(); });
+    playB.addEventListener('click', function () {
+      if (!data) return;
+      stopPv(); stopAudio(); if (synth) synth.cancel();
+      pv = new Audio(data);
+      var pr = pv.play();
+      if (pr && pr.catch) pr.catch(function () { say('The recording could not be played.'); });
+    });
+    delB.addEventListener('click', function () { stopPv(); data = null; say(''); ui(); });
+    ui();
+    return {
+      get: function () { return data; },
+      set: function (d) { stopPv(); data = d || null; say(''); ui(); },
+      busy: function () { return !!mr; },
+      cancel: function () {
+        stopPv();
+        if (mr) {
+          discard = true;
+          if (mr.state === 'recording') { try { mr.stop(); } catch (e) {} } else { mr = null; release(); }
+        }
+        ui();
+      }
+    };
+  }
+  var recAdd = makeRecorder($('recAdd')), recEdit = makeRecorder($('recEdit'));
 
   /* ---------- add card ---------- */
   var pendingImg = null, lastAddedCat = null;
@@ -1028,12 +1224,13 @@ button { font: inherit; cursor: pointer; }
     ev.preventDefault();
     var word = $('word').value.trim();
     if (!word) { msg.textContent = 'Type the word or phrase to read aloud.'; $('word').focus(); return; }
+    if (recAdd.busy()) { msg.textContent = 'Tap Stop to finish the recording first.'; return; }
     msg.textContent = '';
     addCatVal = $('addCat').value;
-    var added = { id: uid('c'), word: word, img: pendingImg || null, cat: addCatVal || null };
+    var added = { id: uid('c'), word: word, img: pendingImg || null, audio: recAdd.get() || null, cat: addCatVal || null };
     state.cards.unshift(added);
     lastAddedCat = added.cat;
-    $('word').value = ''; setPreview(null); $('pic').value = '';
+    $('word').value = ''; setPreview(null); $('pic').value = ''; recAdd.set(null);
     $('formOkText').textContent = 'Added “' + word + '”.';
     $('formOk').hidden = false;
     save(); renderAll();
@@ -1047,11 +1244,18 @@ button { font: inherit; cursor: pointer; }
     $('lang').appendChild(o);
   });
   $('lang').addEventListener('change', function () {
-    state.lang = $('lang').value; save(); updateNote();
+    state.lang = $('lang').value; save(); renderVoiceSelect(); updateHint(); updateNote();
     if (synth) synth.cancel();
   });
+  $('voiceSel').addEventListener('change', function () {
+    if (!state.voices) state.voices = {};
+    if ($('voiceSel').value) state.voices[state.lang] = $('voiceSel').value; else delete state.voices[state.lang];
+    save(); updateNote(); playSample();
+  });
+  function playSample() { speak({ word: SAMPLES[state.lang.split('-')[0]] || 'Hello' }, null); }
+  $('sampleBtn').addEventListener('click', playSample);
   $('rate').addEventListener('input', function () {
-    state.rate = +$('rate').value; $('rateOut').textContent = state.rate.toFixed(1) + 'x'; save();
+    state.rate = +$('rate').value; $('rateOut').textContent = state.rate.toFixed(1) + 'x'; save(); updateNote();
   });
 
   /* ---------- install support (only in the hosted app build) ---------- */
@@ -1112,8 +1316,9 @@ button { font: inherit; cursor: pointer; }
       if (cused[id]) id = uid('c');
       cused[id] = 1;
       var img = (typeof c.img === 'string' && c.img.indexOf('data:image/') === 0) ? c.img : null;
+      var audio = (typeof c.audio === 'string' && c.audio.indexOf('data:audio/') === 0 && c.audio.length < 3000000) ? c.audio : null;
       var cat = (typeof c.cat === 'string' && map[c.cat]) ? map[c.cat] : null;
-      cards.push({ id: id, word: w, img: img, cat: cat });
+      cards.push({ id: id, word: w, img: img, audio: audio, cat: cat });
     });
     return { cats: cats, cards: cards };
   }
@@ -1139,7 +1344,7 @@ button { font: inherit; cursor: pointer; }
       version: 1,
       exportedAt: new Date().toISOString(),
       cats: state.cats.map(function (c) { return { id: c.id, name: c.name, ci: c.ci }; }),
-      cards: state.cards.map(function (c) { return { id: c.id, word: c.word, cat: c.cat || null, img: c.img || null }; })
+      cards: state.cards.map(function (c) { return { id: c.id, word: c.word, cat: c.cat || null, img: c.img || null, audio: c.audio || null }; })
     };
   }
   $('exportBtn').addEventListener('click', function () {
@@ -1175,7 +1380,7 @@ button { font: inherit; cursor: pointer; }
       state.cards.forEach(function (c) { have[c.id] = 1; });
       b.cards.forEach(function (c) {
         if (have[c.id]) return;
-        state.cards.push({ id: c.id, word: c.word, img: c.img, cat: c.cat ? (map[c.cat] || null) : null });
+        state.cards.push({ id: c.id, word: c.word, img: c.img, audio: c.audio || null, cat: c.cat ? (map[c.cat] || null) : null });
         added++;
       });
     }
@@ -1296,6 +1501,7 @@ button { font: inherit; cursor: pointer; }
   $('signOut').addEventListener('click', function () {
     if (zCard) closeZoom(true);
     if (synth) synth.cancel();
+    stopAudio();
     writeAuth(false); showAuth(false);
     $('user').focus();
   });
@@ -1306,6 +1512,7 @@ button { font: inherit; cursor: pointer; }
     var ex = exampleData(); state.cats = ex.cats; state.cards = ex.cards;
   }).then(function () {
     $('lang').value = state.lang;
+    renderVoiceSelect(); updateHint();
     $('rate').value = state.rate;
     $('rateOut').textContent = state.rate.toFixed(1) + 'x';
     addCatVal = catById(state.view) ? state.view : '';

@@ -28,6 +28,12 @@ KEEPING YOUR CARDS IN GIT
   the Backup tab and tap "Load cards.json from the app" to add any new cards.
   To move cards to another device, use "Restore from a file" on the Backup tab.
 
+VOICE RECORDINGS
+  In the Add card tab (or the pencil button on a card) tap Record, say the word, then tap
+  Stop. Recordings are up to 6 seconds. A card with a recording plays your voice instead
+  of the computer voice. The browser asks for microphone permission the first time.
+  Recordings are saved inside cards.json too, so Backup keeps them.
+
 GOOD TO KNOW
   - After the first open, the app works with no internet connection.
   - Opening index.html straight from your files still works as a normal page, but it
