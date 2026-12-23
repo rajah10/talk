@@ -34,6 +34,13 @@ VOICE RECORDINGS
   of the computer voice. The browser asks for microphone permission the first time.
   Recordings are saved inside cards.json too, so Backup keeps them.
 
+AUTOMATIC SPEED
+  "Automatic speed" is on by default. The app reads each word clearly at about 0.8x speed and
+  speeds up long phrases so they finish before the next repeat. It also learns how long a
+  word takes on your phone's voice. Untick it to use the Speed slider yourself.
+  Each card also has its own Speed setting (Add card tab, or the pencil button). Leave it on
+  Automatic, or choose a level for that card only.
+
 GOOD TO KNOW
   - After the first open, the app works with no internet connection.
   - Opening index.html straight from your files still works as a normal page, but it
