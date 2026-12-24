@@ -254,6 +254,22 @@ button { font: inherit; cursor: pointer; }
 }
 .edit svg { width: 18px; height: 18px; }
 .edit:hover { color: var(--accent); border-color: var(--accent); }
+.mgrp { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.mhead { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; justify-content: space-between; }
+.mhead h3 { margin: 0; }
+.mfilter { min-width: 160px; }
+.mlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mrow { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--bg); }
+.mrow .mthumb { width: 48px; height: 48px; border-radius: 8px; overflow: hidden; background: var(--surface); display: grid; place-items: center; flex: none; }
+.mrow .mthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mrow .mthumb svg { width: 55%; height: 55%; color: var(--accent); }
+.mrow .mtext { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mrow .mname { font-weight: 600; overflow-wrap: anywhere; display: flex; align-items: center; gap: 8px; }
+.mrow .mmeta { font-size: 0.82rem; color: var(--muted); overflow-wrap: anywhere; }
+.mrow .macts { display: flex; gap: 6px; flex: none; }
+.mrow .macts .quiet { padding: 6px 10px; min-height: 40px; }
+@media (max-width: 480px) { .mrow { flex-wrap: wrap; } .mrow .macts { width: 100%; } .mrow .macts .quiet { flex: 1; } }
+.mempty { color: var(--muted); margin: 0; }
 .empty { color: var(--muted); border: 2px dashed var(--line); border-radius: 14px; padding: 28px 16px; text-align: center; margin: 0; }
 
 .sheet {
@@ -353,6 +369,7 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
   <div class="tabs" role="tablist" aria-label="Sections">
     <button type="button" class="tab" role="tab" id="tabCards" aria-selected="true" aria-controls="panelCards">Cards</button>
     <button type="button" class="tab" role="tab" id="tabAdd" aria-selected="false" aria-controls="panelAdd" tabindex="-1">Add card</button>
+    <button type="button" class="tab" role="tab" id="tabManage" aria-selected="false" aria-controls="panelManage" tabindex="-1">Manage</button>
     <button type="button" class="tab" role="tab" id="tabSettings" aria-selected="false" aria-controls="panelSettings" tabindex="-1">Settings</button>
     <button type="button" class="tab" role="tab" id="tabBackup" aria-selected="false" aria-controls="panelBackup" tabindex="-1">Backup</button>
   </div>
@@ -494,28 +511,38 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
     <p id="bkMsg" role="status" class="msg"></p>
   </section>
 
-  <section id="panelCards" role="tabpanel" aria-labelledby="tabCards">
-    <p class="sub" style="margin:0 0 12px">Tap a card to see it full screen and hear the word 5 times, 7 seconds apart.</p>
-    <nav id="cats" class="cats" aria-label="Categories"></nav>
-    <form id="catForm" class="catform" hidden novalidate>
-      <div class="field grow">
-        <label for="catName">Category name</label>
-        <input id="catName" type="text" maxlength="30" autocomplete="off" placeholder="For example: Animals">
-      </div>
-      <button type="submit" class="primary" id="catSubmit">Add category</button>
-      <button type="button" class="quiet" id="catCancel">Cancel</button>
-    </form>
-    <p id="catMsg" class="msg" role="alert"></p>
+  <section class="add" id="panelManage" role="tabpanel" aria-labelledby="tabManage" hidden>
+    <h2>Manage cards</h2>
+    <p class="sub" style="margin:0">Edit or delete cards and categories here. The Cards tab is only for listening.</p>
 
+    <div class="mgrp">
+      <div class="mhead"><h3>Categories</h3><button type="button" class="quiet" id="newCat">+ New category</button></div>
+      <form id="catForm" class="catform" hidden novalidate>
+        <div class="field grow">
+          <label for="catName">Category name</label>
+          <input id="catName" type="text" maxlength="30" autocomplete="off" placeholder="For example: Animals">
+        </div>
+        <button type="submit" class="primary" id="catSubmit">Add category</button>
+        <button type="button" class="quiet" id="catCancel">Cancel</button>
+      </form>
+      <p id="catMsg" class="msg" role="alert"></p>
+      <ul id="mCats" class="mlist"></ul>
+    </div>
+
+    <div class="mgrp">
+      <div class="mhead"><h3>Cards</h3>
+        <div class="field mfilter"><label for="mFilter">Show</label><select id="mFilter"></select></div>
+      </div>
+      <ul id="mCards" class="mlist"></ul>
+      <div><button type="button" class="quiet" id="clearEx" hidden>Remove example cards</button></div>
+    </div>
+  </section>
+
+  <section id="panelCards" role="tabpanel" aria-labelledby="tabCards">
+    <p class="sub" style="margin:0 0 12px">Tap a card to see it full screen and hear the word 5 times, 7 seconds apart. To change or remove cards, use the Manage tab.</p>
+    <nav id="cats" class="cats" aria-label="Categories"></nav>
     <div class="row">
       <h2 id="cardsH">Your cards</h2>
-      <div class="tools">
-        <span id="catTools" class="tools" hidden>
-          <button type="button" class="quiet" id="renameCat">Rename category</button>
-          <button type="button" class="quiet danger" id="deleteCat">Delete category</button>
-        </span>
-        <button type="button" class="quiet" id="clearEx" hidden>Remove example cards</button>
-      </div>
     </div>
     <div id="groups"><p class="empty">Loading your cards…</p></div>
   </section>
@@ -1025,8 +1052,8 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
   });
 
   /* ---------- tabs ---------- */
-  var TABS = ['cards', 'add', 'settings', 'backup'];
-  var TAB_IDS = { cards: ['tabCards', 'panelCards'], add: ['tabAdd', 'panelAdd'], settings: ['tabSettings', 'panelSettings'], backup: ['tabBackup', 'panelBackup'] };
+  var TABS = ['cards', 'add', 'manage', 'settings', 'backup'];
+  var TAB_IDS = { cards: ['tabCards', 'panelCards'], add: ['tabAdd', 'panelAdd'], manage: ['tabManage', 'panelManage'], settings: ['tabSettings', 'panelSettings'], backup: ['tabBackup', 'panelBackup'] };
   function showTab(name, focus) {
     TABS.forEach(function (n) {
       var on = n === name;
@@ -1036,6 +1063,7 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
       t.tabIndex = on ? 0 : -1;
     });
     if (name === 'add') $('formOk').hidden = true; else recAdd.cancel();
+    if (name === 'manage') { closeCatForm(); renderManage(); }
     if (name === 'settings') { renderVoiceSelect(); updateNote(); }
     if (name === 'add') updateLive();
     if (name === 'backup') { updateBackupSummary(); setBk('', false); }
@@ -1081,9 +1109,6 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
     state.cats.forEach(function (c) { bar.appendChild(chip(c.name, c.id, cardsIn(c.id).length, c.ci)); });
     var un = cardsIn('none').length;
     if (state.cats.length && un) bar.appendChild(chip('Uncategorized', 'none', un, null));
-    var add = el('button', 'chip chip-add', '+ New category'); add.type = 'button';
-    add.addEventListener('click', function () { openCatForm('new'); });
-    bar.appendChild(add);
   }
 
   function cardEl(c) {
@@ -1098,12 +1123,7 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
     if (c.example) btn.appendChild(el('span', 'ex', 'Example'));
     btn.setAttribute('data-card', c.id);
     btn.addEventListener('click', function () { openZoom(c); });
-    var ed = el('button', 'edit'); ed.type = 'button';
-    ed.setAttribute('aria-label', 'Edit ' + c.word);
-    ed.setAttribute('data-edit', c.id);
-    ed.innerHTML = PENCIL;
-    ed.addEventListener('click', function () { openEdit(c.id); });
-    wrap.appendChild(btn); wrap.appendChild(ed);
+    wrap.appendChild(btn);
     if (c.audio) {
       var bd = el('span', 'recbadge'); bd.title = 'Your recording';
       bd.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
@@ -1131,8 +1151,6 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
     var box = $('groups'); box.textContent = '';
     var v = state.view, cat = catById(v);
     $('cardsH').textContent = cat ? cat.name : (v === 'none' ? 'Uncategorized' : 'Your cards');
-    $('catTools').hidden = !cat;
-    $('clearEx').hidden = !(state.cards.some(function (c) { return c.example; }) || state.cats.some(function (c) { return c.example; }));
     if (v === 'all') {
       if (!state.cards.length && !state.cats.length) {
         box.appendChild(el('p', 'empty', 'No cards yet. Open the Add card tab to make your first one.'));
@@ -1155,6 +1173,7 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
     fillCatSelect($('addCat'), addCatVal);
     updateLive();
     renderCards();
+    renderManage();
   }
   function setView(key) {
     state.view = key;
@@ -1165,49 +1184,118 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
   $('addCat').addEventListener('change', function () { addCatVal = $('addCat').value; });
 
   /* ---------- categories ---------- */
-  var catMode = 'new';
-  function openCatForm(mode) {
-    catMode = mode;
+  var catMode = 'new', catTarget = null;
+  function openCatForm(mode, id) {
+    catMode = mode; catTarget = id || null;
     $('catMsg').textContent = '';
     $('catForm').hidden = false;
     $('catSubmit').textContent = mode === 'new' ? 'Add category' : 'Save name';
-    var cat = catById(state.view);
+    var cat = catTarget ? catById(catTarget) : null;
     $('catName').value = mode === 'rename' && cat ? cat.name : '';
     $('catName').focus();
   }
-  function closeCatForm() { $('catForm').hidden = true; $('catMsg').textContent = ''; }
+  function closeCatForm() { $('catForm').hidden = true; $('catMsg').textContent = ''; catTarget = null; }
   $('catCancel').addEventListener('click', closeCatForm);
-  $('renameCat').addEventListener('click', function () { openCatForm('rename'); });
+  $('newCat').addEventListener('click', function () { openCatForm('new'); });
   $('catForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var name = $('catName').value.trim();
     var msg = $('catMsg');
     if (!name) { msg.textContent = 'Type a name for the category.'; return; }
-    var cur = catById(state.view);
+    var cur = catTarget ? catById(catTarget) : null;
     var dup = state.cats.some(function (c) {
       return c.name.toLowerCase() === name.toLowerCase() && !(catMode === 'rename' && cur && c.id === cur.id);
     });
     if (dup) { msg.textContent = 'You already have a category with that name.'; return; }
     if (catMode === 'new') {
       var c = { id: uid('k'), name: name, ci: nextColor() };
-      state.cats.push(c); state.view = c.id; addCatVal = c.id;
+      state.cats.push(c); addCatVal = c.id;
     } else if (cur) {
       cur.name = name; delete cur.example;
     }
     closeCatForm(); save(); renderAll();
   });
-  $('deleteCat').addEventListener('click', function () {
-    var cat = catById(state.view);
+  function deleteCategory(id) {
+    var cat = catById(id);
     if (!cat) return;
     snapshot();
     var moved = 0;
     state.cards.forEach(function (c) { if (c.cat === cat.id) { c.cat = null; moved++; } });
     state.cats = state.cats.filter(function (c) { return c.id !== cat.id; });
     if (addCatVal === cat.id) addCatVal = '';
-    state.view = moved ? 'none' : 'all';
-    save(); renderAll();
+    if (state.view === cat.id) state.view = moved ? 'none' : 'all';
+    if (mFilterVal === cat.id) mFilterVal = 'all';
+    closeCatForm(); save(); renderAll();
     showToast('Category deleted' + (moved ? '. ' + moved + (moved === 1 ? ' card' : ' cards') + ' moved to Uncategorized.' : '.'), true);
-  });
+  }
+
+  /* ---------- manage tab ---------- */
+  var mFilterVal = 'all';
+  function renderManage() {
+    var list = $('mCats'); list.textContent = '';
+    if (!state.cats.length) list.appendChild(el('li', 'mempty', 'No categories yet. Tap "+ New category" to make one.'));
+    state.cats.forEach(function (c) {
+      var li = el('li', 'mrow');
+      var tx = el('div', 'mtext');
+      var nm = el('div', 'mname');
+      var d = el('span', 'dot'); d.style.background = 'var(--c' + c.ci + ')'; nm.appendChild(d);
+      nm.appendChild(el('span', '', c.name));
+      tx.appendChild(nm);
+      var n = cardsIn(c.id).length;
+      tx.appendChild(el('div', 'mmeta', n + (n === 1 ? ' card' : ' cards')));
+      li.appendChild(tx);
+      var ac = el('div', 'macts');
+      var rn = el('button', 'quiet', 'Rename'); rn.type = 'button';
+      rn.setAttribute('aria-label', 'Rename category ' + c.name);
+      rn.addEventListener('click', function () { openCatForm('rename', c.id); });
+      var dl = el('button', 'quiet danger', 'Delete'); dl.type = 'button';
+      dl.setAttribute('aria-label', 'Delete category ' + c.name);
+      dl.addEventListener('click', function () { deleteCategory(c.id); });
+      ac.appendChild(rn); ac.appendChild(dl); li.appendChild(ac);
+      list.appendChild(li);
+    });
+
+    var sel = $('mFilter'); sel.textContent = '';
+    function opt(v, t) { var o = el('option', '', t); o.value = v; sel.appendChild(o); }
+    opt('all', 'All cards (' + state.cards.length + ')');
+    state.cats.forEach(function (c) { opt(c.id, c.name + ' (' + cardsIn(c.id).length + ')'); });
+    if (state.cats.length) opt('none', 'Uncategorized (' + cardsIn('none').length + ')');
+    if (mFilterVal !== 'all' && mFilterVal !== 'none' && !catById(mFilterVal)) mFilterVal = 'all';
+    sel.value = mFilterVal;
+
+    var cl = $('mCards'); cl.textContent = '';
+    var cards = mFilterVal === 'all' ? state.cards : cardsIn(mFilterVal);
+    if (!cards.length) cl.appendChild(el('li', 'mempty', state.cards.length ? 'No cards here.' : 'No cards yet. Open the Add card tab to make your first one.'));
+    cards.forEach(function (c) {
+      var li = el('li', 'mrow');
+      var th = el('span', 'mthumb');
+      if (c.img) { var im = document.createElement('img'); im.src = c.img; im.alt = ''; th.appendChild(im); }
+      else th.innerHTML = SPEAKER;
+      li.appendChild(th);
+      var tx = el('div', 'mtext');
+      tx.appendChild(el('div', 'mname', c.word));
+      var cat = catById(c.cat);
+      var meta = (cat ? cat.name : 'No category') + ' \u00b7 ' + (c.speed ? c.speed + 'x' : 'Auto speed') + (c.audio ? ' \u00b7 Your voice' : '') + (c.example ? ' \u00b7 Example' : '');
+      tx.appendChild(el('div', 'mmeta', meta));
+      li.appendChild(tx);
+      var ac = el('div', 'macts');
+      var ed = el('button', 'quiet', 'Edit'); ed.type = 'button';
+      ed.setAttribute('aria-label', 'Edit ' + c.word); ed.setAttribute('data-edit', c.id);
+      ed.addEventListener('click', function () { openEdit(c.id); });
+      var dl = el('button', 'quiet danger', 'Delete'); dl.type = 'button';
+      dl.setAttribute('aria-label', 'Delete ' + c.word);
+      dl.addEventListener('click', function () {
+        snapshot();
+        state.cards = state.cards.filter(function (x) { return x.id !== c.id; });
+        cleanup(); save(); renderAll();
+        showToast('Card deleted', true);
+      });
+      ac.appendChild(ed); ac.appendChild(dl); li.appendChild(ac);
+      cl.appendChild(li);
+    });
+    $('clearEx').hidden = !(state.cards.some(function (c) { return c.example; }) || state.cats.some(function (c) { return c.example; }));
+  }
+  $('mFilter').addEventListener('change', function () { mFilterVal = $('mFilter').value; renderManage(); });
   $('clearEx').addEventListener('click', function () {
     snapshot();
     var gone = {};
