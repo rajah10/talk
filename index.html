@@ -114,7 +114,33 @@ input[type="file"] { padding: 8px 10px; }
 .install p { margin: 0; flex: 1 1 220px; min-width: 0; }
 
 .add { max-width: 720px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-#addForm { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+#addForm { display: grid; grid-template-columns: minmax(0, 230px) minmax(0, 1fr); gap: 28px; align-items: start; }
+#panelAdd { max-width: 940px; }
+.formcol { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fg { display: flex; flex-direction: column; gap: 10px; padding: 16px 0; border-top: 1px solid var(--line); align-items: flex-start; }
+.fg.first { border-top: 0; padding-top: 0; }
+.fg h3 { font-size: 0.95rem; }
+.fg .field { width: 100%; max-width: 460px; }
+.fg .note { margin: 0; }
+.two { display: flex; flex-wrap: wrap; gap: 14px; width: 100%; }
+.two .field { flex: 1 1 200px; }
+.actions-row { padding-top: 16px; border-top: 1px solid var(--line); }
+.livecol { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.livelabel { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.livecard { display: flex; flex-direction: column; gap: 10px; text-align: center; background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 8px 8px 12px; }
+.livecard .word.ph { color: var(--muted); font-weight: 500; }
+.livemeta { font-size: 0.78rem; color: var(--muted); padding: 0 4px; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  #addForm { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .livecol { position: static; max-width: 190px; }
+}
+.top { align-items: center; }
+.top h1 { font-size: clamp(1.5rem, 4.5vw, 2.1rem); }
+.brand { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-width: 0; }
+.hchip { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--fg); font-size: 0.85rem; font-weight: 500; max-width: 100%; text-align: left; }
+.hchip:hover { border-color: var(--accent); }
+#panelSettings { max-width: 720px; }
+.fg input[type="range"] { width: 100%; max-width: 360px; }
 .preview { display: flex; align-items: center; gap: 10px; }
 .preview img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
 
@@ -276,6 +302,16 @@ input[type="range"]:disabled { opacity: 0.45; }
 .fhint { font-size: 0.8rem; color: var(--muted); max-width: 40ch; }
 .fhint:empty { display: none; }
 
+.top { flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
+.brand { flex: 1 1 0; }
+.tab { white-space: nowrap; }
+@media (max-width: 480px) {
+  .tab { font-size: 0.95rem; padding-inline: 4px; }
+  .livecol { max-width: 150px; }
+}
+input[type="file"]::file-selector-button { font: inherit; font-weight: 500; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; margin-right: 10px; cursor: pointer; }
+input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
+
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:active { transform: none; } }
 @media (max-width: 480px) { select { min-width: 0; width: 100%; } .controls, .controls .field { width: 100%; } input[type="range"] { width: 100%; } }
 </style>
@@ -301,29 +337,12 @@ input[type="range"]:disabled { opacity: 0.45; }
 
 <main class="wrap" id="app" hidden>
   <header class="top">
-    <div>
+    <div class="brand">
       <h1>Tap and speak</h1>
-      <p class="sub">Tap a card to see it full screen. The word is read 5 times, 7 seconds apart. Make new cards in the Add card tab.</p>
+      <button type="button" class="hchip" id="langChip" title="Open settings"></button>
     </div>
-    <div class="controls">
-      <div class="field">
-        <label for="lang">Language</label>
-        <select id="lang"></select>
-      </div>
-      <div class="field">
-        <label for="voiceSel">Voice</label>
-        <select id="voiceSel"></select>
-      </div>
-      <button type="button" class="quiet" id="sampleBtn">Hear a sample</button>
-      <div class="field">
-        <label for="rate">Speed <output id="rateOut" for="rate"></output></label>
-        <input type="range" id="rate" min="0.1" max="1.4" step="0.1">
-        <label class="chk"><input type="checkbox" id="autoRate"> Automatic speed</label>
-      </div>
-      <button type="button" class="quiet" id="signOut">Sign out</button>
-    </div>
+    <button type="button" class="quiet" id="signOut">Sign out</button>
   </header>
-  <p id="voiceNote" class="note" role="status" aria-live="polite"></p>
 
   <div id="install" class="install" hidden>
     <p id="installMsg"></p>
@@ -334,55 +353,110 @@ input[type="range"]:disabled { opacity: 0.45; }
   <div class="tabs" role="tablist" aria-label="Sections">
     <button type="button" class="tab" role="tab" id="tabCards" aria-selected="true" aria-controls="panelCards">Cards</button>
     <button type="button" class="tab" role="tab" id="tabAdd" aria-selected="false" aria-controls="panelAdd" tabindex="-1">Add card</button>
+    <button type="button" class="tab" role="tab" id="tabSettings" aria-selected="false" aria-controls="panelSettings" tabindex="-1">Settings</button>
     <button type="button" class="tab" role="tab" id="tabBackup" aria-selected="false" aria-controls="panelBackup" tabindex="-1">Backup</button>
   </div>
 
   <section class="add" id="panelAdd" role="tabpanel" aria-labelledby="tabAdd" hidden>
     <h2 id="addH">Add a card</h2>
     <form id="addForm" novalidate>
-      <div class="field grow">
-        <label for="word">Word or phrase</label>
-        <input id="word" type="text" maxlength="80" autocomplete="off" placeholder="For example: butterfly">
-        <span id="wordHint" class="fhint"></span>
-      </div>
-      <div class="field">
-        <label for="addCat">Category</label>
-        <select id="addCat"></select>
-      </div>
-      <div class="field">
-        <label for="addSpeed">Speed for this card</label>
-        <select id="addSpeed">
-          <option value="">Automatic (recommended)</option>
-          <option value="0.3">Very slow (0.3x)</option>
-          <option value="0.5">Slow (0.5x)</option>
-          <option value="0.7">Medium (0.7x)</option>
-          <option value="0.8">Clear (0.8x)</option>
-          <option value="1">Normal (1.0x)</option>
-          <option value="1.2">Fast (1.2x)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="pic">Picture (optional)</label>
-        <input id="pic" type="file" accept="image/*">
-      </div>
-      <div class="field recfield" id="recAdd">
-        <label>Your own voice (optional)</label>
-        <div class="recrow">
-          <button type="button" class="quiet" data-r="rec">Record</button>
-          <button type="button" class="quiet" data-r="play" hidden>Play</button>
-          <button type="button" class="quiet danger" data-r="del" hidden>Remove</button>
+      <div class="livecol">
+        <p class="livelabel">Preview</p>
+        <div class="livecard" aria-hidden="true">
+          <span class="pic" id="livePic"></span>
+          <span class="word ph" id="liveWord">Your word</span>
+          <span class="livemeta" id="liveMeta"></span>
         </div>
-        <span class="fhint" data-r="stat" role="status" aria-live="polite"></span>
-        <span class="fhint">Up to 6 seconds. When a card has a recording, the app plays it instead of the computer voice.</span>
       </div>
-      <div class="preview" id="preview" hidden>
-        <img id="previewImg" alt="Preview of the chosen picture">
-        <button type="button" class="quiet" id="clearPic">Remove picture</button>
+      <div class="formcol">
+        <div class="fg first">
+          <h3>Word</h3>
+          <div class="field">
+            <label for="word">Word or phrase</label>
+            <input id="word" type="text" maxlength="80" autocomplete="off" placeholder="For example: butterfly">
+            <span id="wordHint" class="fhint"></span>
+          </div>
+        </div>
+        <div class="fg">
+          <h3>Picture</h3>
+          <div class="field">
+            <label for="pic">Choose a picture (optional)</label>
+            <input id="pic" type="file" accept="image/*">
+          </div>
+          <div class="preview" id="preview" hidden>
+            <img id="previewImg" alt="Preview of the chosen picture">
+            <button type="button" class="quiet" id="clearPic">Remove picture</button>
+          </div>
+        </div>
+        <div class="fg">
+          <h3>Voice</h3>
+          <div class="field recfield" id="recAdd">
+            <label>Your own voice (optional)</label>
+            <div class="recrow">
+              <button type="button" class="quiet" data-r="rec">Record</button>
+              <button type="button" class="quiet" data-r="play" hidden>Play</button>
+              <button type="button" class="quiet danger" data-r="del" hidden>Remove</button>
+            </div>
+            <span class="fhint" data-r="stat" role="status" aria-live="polite"></span>
+            <span class="fhint">Up to 6 seconds. When a card has a recording, the app plays it instead of the computer voice.</span>
+          </div>
+        </div>
+        <div class="fg">
+          <h3>Category and speed</h3>
+          <div class="two">
+            <div class="field">
+              <label for="addCat">Category</label>
+              <select id="addCat"></select>
+            </div>
+            <div class="field">
+              <label for="addSpeed">Speed for this card</label>
+              <select id="addSpeed">
+              <option value="">Automatic (recommended)</option>
+              <option value="0.3">Very slow (0.3x)</option>
+              <option value="0.5">Slow (0.5x)</option>
+              <option value="0.7">Medium (0.7x)</option>
+              <option value="0.8">Clear (0.8x)</option>
+              <option value="1">Normal (1.0x)</option>
+              <option value="1.2">Fast (1.2x)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="actions-row">
+          <button type="submit" class="primary">Add card</button>
+        </div>
       </div>
-      <button type="submit" class="primary">Add card</button>
     </form>
     <p id="formMsg" class="msg" role="alert"></p>
     <p id="formOk" class="ok" role="status" hidden><span id="formOkText"></span> <button type="button" class="quiet" id="seeCards">See cards</button></p>
+  </section>
+
+  <section class="add" id="panelSettings" role="tabpanel" aria-labelledby="tabSettings" hidden>
+    <h2>Settings</h2>
+    <div class="fg first">
+      <h3>Language and voice</h3>
+      <div class="two">
+        <div class="field">
+          <label for="lang">Language</label>
+          <select id="lang"></select>
+        </div>
+        <div class="field">
+          <label for="voiceSel">Voice</label>
+          <select id="voiceSel"></select>
+        </div>
+      </div>
+      <button type="button" class="quiet" id="sampleBtn">Hear a sample</button>
+      <p id="voiceNote" class="note" role="status" aria-live="polite"></p>
+    </div>
+    <div class="fg">
+      <h3>Reading speed</h3>
+      <label class="chk"><input type="checkbox" id="autoRate"> Automatic speed (recommended)</label>
+      <div class="field">
+        <label for="rate">Manual speed <output id="rateOut" for="rate"></output></label>
+        <input type="range" id="rate" min="0.1" max="1.4" step="0.1">
+      </div>
+      <p class="fhint">Automatic reads each word clearly at about 0.8x and speeds up long phrases so they finish before the next repeat. Each card can also have its own speed. Set it in the Add card tab or with the pencil on a card.</p>
+    </div>
   </section>
 
   <section class="add" id="panelBackup" role="tabpanel" aria-labelledby="tabBackup" hidden>
@@ -421,6 +495,7 @@ input[type="range"]:disabled { opacity: 0.45; }
   </section>
 
   <section id="panelCards" role="tabpanel" aria-labelledby="tabCards">
+    <p class="sub" style="margin:0 0 12px">Tap a card to see it full screen and hear the word 5 times, 7 seconds apart.</p>
     <nav id="cats" class="cats" aria-label="Categories"></nav>
     <form id="catForm" class="catform" hidden novalidate>
       <div class="field grow">
@@ -809,9 +884,15 @@ input[type="range"]:disabled { opacity: 0.45; }
     }
     sel.value = val;
   }
+  function paintChip() {
+    var name = state.lang;
+    for (var i = 0; i < LANGS.length; i++) if (LANGS[i][0] === state.lang) { name = LANGS[i][1]; break; }
+    $('langChip').textContent = name + ' \u00b7 ' + (state.auto ? 'Auto speed' : state.rate.toFixed(1) + 'x');
+  }
   function paintRate() {
-    $('rateOut').textContent = state.auto ? 'Auto' : state.rate.toFixed(1) + 'x';
+    $('rateOut').textContent = state.auto ? '(off while Automatic is on)' : state.rate.toFixed(1) + 'x';
     $('rate').disabled = !!state.auto;
+    paintChip();
   }
   var player = null;
   function stopAudio() { if (player) { try { player.pause(); } catch (e) {} } }
@@ -944,8 +1025,8 @@ input[type="range"]:disabled { opacity: 0.45; }
   });
 
   /* ---------- tabs ---------- */
-  var TABS = ['cards', 'add', 'backup'];
-  var TAB_IDS = { cards: ['tabCards', 'panelCards'], add: ['tabAdd', 'panelAdd'], backup: ['tabBackup', 'panelBackup'] };
+  var TABS = ['cards', 'add', 'settings', 'backup'];
+  var TAB_IDS = { cards: ['tabCards', 'panelCards'], add: ['tabAdd', 'panelAdd'], settings: ['tabSettings', 'panelSettings'], backup: ['tabBackup', 'panelBackup'] };
   function showTab(name, focus) {
     TABS.forEach(function (n) {
       var on = n === name;
@@ -955,6 +1036,8 @@ input[type="range"]:disabled { opacity: 0.45; }
       t.tabIndex = on ? 0 : -1;
     });
     if (name === 'add') $('formOk').hidden = true; else recAdd.cancel();
+    if (name === 'settings') { renderVoiceSelect(); updateNote(); }
+    if (name === 'add') updateLive();
     if (name === 'backup') { updateBackupSummary(); setBk('', false); }
     if (focus) $(TAB_IDS[name][0]).focus();
   }
@@ -1070,6 +1153,7 @@ input[type="range"]:disabled { opacity: 0.45; }
   function renderAll() {
     renderCats();
     fillCatSelect($('addCat'), addCatVal);
+    updateLive();
     renderCards();
   }
   function setView(key) {
@@ -1191,7 +1275,7 @@ input[type="range"]:disabled { opacity: 0.45; }
     for (var i = 0; i < c.length; i++) if (MediaRecorder.isTypeSupported(c[i])) return c[i];
     return '';
   }
-  function makeRecorder(root) {
+  function makeRecorder(root, onChange) {
     var q = function (n) { return root.querySelector('[data-r="' + n + '"]'); };
     var recB = q('rec'), playB = q('play'), delB = q('del'), stat = q('stat');
     var data = null, mr = null, stream = null, chunks = [], timer = null, tick = null, pv = null, discard = false, t0 = 0;
@@ -1200,6 +1284,7 @@ input[type="range"]:disabled { opacity: 0.45; }
       playB.hidden = !data || !!mr; delB.hidden = !data || !!mr;
       recB.textContent = mr ? 'Stop' : (data ? 'Record again' : 'Record');
       recB.classList.toggle('live', !!mr);
+      if (onChange) onChange();
     }
     function release() {
       if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
@@ -1267,10 +1352,26 @@ input[type="range"]:disabled { opacity: 0.45; }
       }
     };
   }
-  var recAdd = makeRecorder($('recAdd')), recEdit = makeRecorder($('recEdit'));
+  var recAdd = makeRecorder($('recAdd'), updateLive), recEdit = makeRecorder($('recEdit'));
 
   /* ---------- add card ---------- */
   var pendingImg = null, lastAddedCat = null;
+  function updateLive() {
+    var w = $('word').value.trim(), lw = $('liveWord');
+    lw.textContent = w || 'Your word';
+    lw.classList.toggle('ph', !w);
+    var pic = $('livePic'); pic.textContent = '';
+    if (pendingImg) { var im = document.createElement('img'); im.src = pendingImg; im.alt = ''; pic.appendChild(im); }
+    else pic.innerHTML = SPEAKER;
+    var cat = catById($('addCat').value), sp = $('addSpeed'), parts = [];
+    parts.push(cat ? cat.name : 'No category');
+    if (typeof recAdd !== 'undefined' && recAdd && recAdd.get()) parts.push('Your voice');
+    parts.push(sp.value ? sp.value + 'x' : 'Auto speed');
+    $('liveMeta').textContent = parts.join(' \u00b7 ');
+  }
+  $('word').addEventListener('input', updateLive);
+  $('addCat').addEventListener('change', updateLive);
+  $('addSpeed').addEventListener('change', updateLive);
   var msg = $('formMsg');
   function processImage(file) {
     return new Promise(function (resolve, reject) {
@@ -1295,6 +1396,7 @@ input[type="range"]:disabled { opacity: 0.45; }
     pendingImg = data;
     $('preview').hidden = !data;
     if (data) $('previewImg').src = data;
+    updateLive();
   }
   $('pic').addEventListener('change', function (ev) {
     var f = ev.target.files && ev.target.files[0];
@@ -1330,7 +1432,7 @@ input[type="range"]:disabled { opacity: 0.45; }
     $('lang').appendChild(o);
   });
   $('lang').addEventListener('change', function () {
-    state.lang = $('lang').value; save(); renderVoiceSelect(); updateHint(); updateNote();
+    state.lang = $('lang').value; save(); renderVoiceSelect(); updateHint(); updateNote(); paintChip();
     if (synth) synth.cancel();
   });
   $('voiceSel').addEventListener('change', function () {
@@ -1340,6 +1442,7 @@ input[type="range"]:disabled { opacity: 0.45; }
   });
   function playSample() { speak({ word: SAMPLES[state.lang.split('-')[0]] || 'Hello' }, null); }
   $('sampleBtn').addEventListener('click', playSample);
+  $('langChip').addEventListener('click', function () { showTab('settings', true); });
   $('autoRate').addEventListener('change', function () {
     state.auto = $('autoRate').checked; paintRate(); save(); updateNote();
   });
