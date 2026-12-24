@@ -1,6 +1,6 @@
 // Service worker for Tap and speak. Lets the app open and work with no connection.
 // To ship an update, upload the new files; pages are fetched fresh when online.
-const CACHE = 'tap-and-speak-v16';
+const CACHE = 'tap-and-speak-202612241138';
 const ASSETS = [
   './',
   'index.html',
@@ -30,6 +30,9 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // Update checks from the Settings tab always go to the network.
+  if (url.searchParams.has('check')) { event.respondWith(fetch(req, { cache: 'no-store' })); return; }
 
   // Pages: try the network first so updates arrive, fall back to the saved copy offline.
   if (req.mode === 'navigate') {

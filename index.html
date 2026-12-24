@@ -109,6 +109,7 @@ input[type="file"] { padding: 8px 10px; }
 
 .note { margin: -8px 0 0; font-size: 0.9rem; color: var(--muted); min-height: 1.4em; }
 .note.warn { color: var(--danger); }
+.tab.hasupd::after { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); margin-left: 5px; vertical-align: top; }
 
 .install { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; background: var(--surface); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; }
 .install p { margin: 0; flex: 1 1 220px; min-width: 0; }
@@ -415,7 +416,7 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
               <button type="button" class="quiet danger" data-r="del" hidden>Remove</button>
             </div>
             <span class="fhint" data-r="stat" role="status" aria-live="polite"></span>
-            <span class="fhint">Up to 6 seconds. When a card has a recording, the app plays it instead of the computer voice.</span>
+            <span class="fhint">Up to 10 seconds. When a card has a recording, the app plays it instead of the computer voice.</span>
           </div>
         </div>
         <div class="fg">
@@ -472,7 +473,17 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
         <label for="rate">Manual speed <output id="rateOut" for="rate"></output></label>
         <input type="range" id="rate" min="0.1" max="1.4" step="0.1">
       </div>
-      <p class="fhint">Automatic reads each word clearly at about 0.8x and speeds up long phrases so they finish before the next repeat. Each card can also have its own speed. Set it in the Add card tab or with the pencil on a card.</p>
+      <p class="fhint">Automatic reads each word clearly at about 0.8x and speeds up long phrases so they finish before the next repeat. Each card can also have its own speed. Set it in the Add card tab or with Edit in the Manage tab.</p>
+    </div>
+    <div class="fg" id="updGroup" hidden>
+      <h3>App updates</h3>
+      <p class="fhint">Checks your GitHub page for newer app files. Your cards and recordings stay on this device.</p>
+      <p class="fhint" id="updVer"></p>
+      <div class="tools">
+        <button type="button" class="quiet" id="updCheck">Check for updates</button>
+        <button type="button" class="primary" id="updDo" hidden>Update now</button>
+      </div>
+      <p id="updMsg" class="note" role="status" aria-live="polite"></p>
     </div>
   </section>
 
@@ -580,7 +591,7 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
         <button type="button" class="quiet danger" data-r="del" hidden>Remove</button>
       </div>
       <span class="fhint" data-r="stat" role="status" aria-live="polite"></span>
-      <span class="fhint">Up to 6 seconds. When a card has a recording, the app plays it instead of the computer voice.</span>
+      <span class="fhint">Up to 10 seconds. When a card has a recording, the app plays it instead of the computer voice.</span>
     </div>
     <p id="editMsg" class="msg" role="alert"></p>
     <div class="actions">
@@ -1356,7 +1367,7 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
   });
 
   /* ---------- voice recorder ---------- */
-  var MAX_REC = 6000;
+  var MAX_REC = 10000;
   function recMime() {
     var c = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
     if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
@@ -1538,6 +1549,8 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
     state.rate = +$('rate').value; paintRate(); save(); updateNote();
   });
 
+  var APP_BUILD = '2026-12-24 11:38';
+
   /* ---------- install support (only in the hosted app build) ---------- */
   if (window.__PWA) {
     var deferred = null;
@@ -1563,6 +1576,48 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
       navigator.serviceWorker.register('sw.js').catch(function () {});
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+
+    /* ---------- app updates: compare with the files on the hosting page ---------- */
+    $('updGroup').hidden = false;
+    $('updVer').textContent = 'Installed version: ' + APP_BUILD;
+    var updBusy = false;
+    function setUpd(t, warn) { var m = $('updMsg'); m.textContent = t; m.className = warn ? 'note warn' : 'note'; }
+    function markUpd(on) { $('tabSettings').classList.toggle('hasupd', !!on); $('updDo').hidden = !on; }
+    function remoteBuild() {
+      return fetch('index.html?check=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('http');
+        return r.text();
+      }).then(function (t) {
+        var m = /APP_BUILD = '(\d{4}-[^']+)'/.exec(t);
+        return m ? m[1] : null;
+      });
+    }
+    function checkUpdate(manual) {
+      if (updBusy) return;
+      if (!navigator.onLine) { if (manual) setUpd('You are offline. Connect to the internet and try again.', true); return; }
+      updBusy = true;
+      if (manual) setUpd('Checking…');
+      remoteBuild().then(function (b) {
+        updBusy = false;
+        if (!b) { if (manual) setUpd('Could not read the online version. Try again in a minute.', true); return; }
+        if (b === APP_BUILD) { markUpd(false); if (manual) setUpd('You have the latest version.'); }
+        else { markUpd(true); setUpd('A new version is available (' + b + ').'); }
+      }).catch(function () {
+        updBusy = false;
+        if (manual) setUpd('Could not reach your GitHub page. Check the connection and try again.', true);
+      });
+    }
+    $('updCheck').addEventListener('click', function () { checkUpdate(true); });
+    $('updDo').addEventListener('click', function () {
+      setUpd('Updating…');
+      $('updDo').disabled = true;
+      save();
+      var done = function () { setTimeout(function () { location.reload(); }, 400); };
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistration().then(function (reg) { return reg ? reg.update() : null; }).then(done, done);
+      } else done();
+    });
+    setTimeout(function () { checkUpdate(false); }, 2500);
   }
 
   /* ---------- backup, restore, starting cards ---------- */

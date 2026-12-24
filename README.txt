@@ -30,7 +30,7 @@ KEEPING YOUR CARDS IN GIT
 
 VOICE RECORDINGS
   In the Add card tab (or the pencil button on a card) tap Record, say the word, then tap
-  Stop. Recordings are up to 6 seconds. A card with a recording plays your voice instead
+  Stop. Recordings are up to 10 seconds. A card with a recording plays your voice instead
   of the computer voice. The browser asks for microphone permission the first time.
   Recordings are saved inside cards.json too, so Backup keeps them.
 
@@ -50,3 +50,8 @@ GOOD TO KNOW
   - Words are read with the voices built into the phone. If a language sounds wrong or
     stays silent, add that language's voice in the phone's text-to-speech settings.
   - To update the app later, upload the new files over the old ones.
+
+UPDATING THE APP
+  Upload the new files to your repository, wait a few minutes, then open the app, go to
+  Settings and tap Check for updates. If a new version is found, tap Update now. Your cards stay
+  on the phone. A red dot on the Settings tab means an update was found.
