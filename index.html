@@ -322,6 +322,7 @@ input[type="range"]:disabled { opacity: 0.45; }
 .top { flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
 .brand { flex: 1 1 0; }
 .tab { white-space: nowrap; }
+@media (max-width: 400px) { .tab { font-size: 0.86rem; padding-inline: 2px; } .tabs { gap: 0; } }
 @media (max-width: 480px) {
   .tab { font-size: 0.95rem; padding-inline: 4px; }
   .livecol { max-width: 150px; }
@@ -550,7 +551,7 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
   </section>
 
   <section id="panelCards" role="tabpanel" aria-labelledby="tabCards">
-    <p class="sub" style="margin:0 0 12px">Tap a card to see it full screen and hear the word 5 times, 7 seconds apart. To change or remove cards, use the Manage tab.</p>
+    <p class="sub" style="margin:0 0 12px">Tap a card to see it full screen and hear the word 5 times, 12 seconds apart. To change or remove cards, use the Manage tab.</p>
     <nav id="cats" class="cats" aria-label="Categories"></nav>
     <div class="row">
       <h2 id="cardsH">Your cards</h2>
@@ -983,7 +984,7 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
   }
 
   /* ---------- zoom: a tapped card fills a 16:9 stage, is read 5 times, 15 seconds apart ---------- */
-  var SEG = 7000, READS = 5, TOTAL = SEG * READS;
+  var SEG = 12000, READS = 5, TOTAL = SEG * READS;
   var zCard = null, zStart = 0, zTick = null, zRead = 0, zLock = null, zEndTimer = null;
   var CIRC = 2 * Math.PI * 36;
   function buildPips() {
@@ -1549,7 +1550,7 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
     state.rate = +$('rate').value; paintRate(); save(); updateNote();
   });
 
-  var APP_BUILD = '2026-12-24 11:38';
+  var APP_BUILD = '2026-12-24 16:46';
 
   /* ---------- install support (only in the hosted app build) ---------- */
   if (window.__PWA) {
