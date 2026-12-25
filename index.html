@@ -271,6 +271,12 @@ button { font: inherit; cursor: pointer; }
 .mrow .macts .quiet { padding: 6px 10px; min-height: 40px; }
 @media (max-width: 480px) { .mrow { flex-wrap: wrap; } .mrow .macts { width: 100%; } .mrow .macts .quiet { flex: 1; } }
 .mempty { color: var(--muted); margin: 0; }
+.mgh { display: flex; align-items: center; gap: 8px; font-weight: 700; font-family: var(--font-display); margin-top: 8px; }
+.mgh:first-child { margin-top: 0; }
+.mmove { display: flex; flex-direction: column; gap: 4px; flex: none; }
+.mmove .mbtn { padding: 0; width: 44px; min-height: 22px; height: 22px; font-size: 0.7rem; line-height: 1; }
+.mmove .mbtn:disabled { opacity: 0.35; }
+.mrow .macts { flex-wrap: nowrap; }
 .empty { color: var(--muted); border: 2px dashed var(--line); border-radius: 14px; padding: 28px 16px; text-align: center; margin: 0; }
 
 .sheet {
@@ -525,7 +531,7 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
 
   <section class="add" id="panelManage" role="tabpanel" aria-labelledby="tabManage" hidden>
     <h2>Manage cards</h2>
-    <p class="sub" style="margin:0">Edit or delete cards and categories here. The Cards tab is only for listening.</p>
+    <p class="sub" style="margin:0">Edit, delete or reorder cards and categories here. Use the arrows to change the order inside a category. The Cards tab is only for listening.</p>
 
     <div class="mgrp">
       <div class="mhead"><h3>Categories</h3><button type="button" class="quiet" id="newCat">+ New category</button></div>
@@ -1242,7 +1248,18 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
   }
 
   /* ---------- manage tab ---------- */
-  var mFilterVal = 'all';
+  var mFilterVal = 'all', mFocus = null;
+  function moveCard(id, dir) {
+    var c = state.cards.filter(function (x) { return x.id === id; })[0];
+    if (!c) return;
+    var peers = cardsIn(c.cat || 'none');
+    var i = peers.indexOf(c), j = i + dir;
+    if (j < 0 || j >= peers.length) return;
+    var a = state.cards.indexOf(c), b = state.cards.indexOf(peers[j]);
+    state.cards[a] = peers[j]; state.cards[b] = c;
+    mFocus = id + ':' + (dir < 0 ? 'up' : 'down');
+    save(); renderAll();
+  }
   function renderManage() {
     var list = $('mCats'); list.textContent = '';
     if (!state.cats.length) list.appendChild(el('li', 'mempty', 'No categories yet. Tap "+ New category" to make one.'));
@@ -1276,35 +1293,67 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
     sel.value = mFilterVal;
 
     var cl = $('mCards'); cl.textContent = '';
-    var cards = mFilterVal === 'all' ? state.cards : cardsIn(mFilterVal);
-    if (!cards.length) cl.appendChild(el('li', 'mempty', state.cards.length ? 'No cards here.' : 'No cards yet. Open the Add card tab to make your first one.'));
-    cards.forEach(function (c) {
-      var li = el('li', 'mrow');
-      var th = el('span', 'mthumb');
-      if (c.img) { var im = document.createElement('img'); im.src = c.img; im.alt = ''; th.appendChild(im); }
-      else th.innerHTML = SPEAKER;
-      li.appendChild(th);
-      var tx = el('div', 'mtext');
-      tx.appendChild(el('div', 'mname', c.word));
-      var cat = catById(c.cat);
-      var meta = (cat ? cat.name : 'No category') + ' \u00b7 ' + (c.speed ? c.speed + 'x' : 'Auto speed') + (c.audio ? ' \u00b7 Your voice' : '') + (c.example ? ' \u00b7 Example' : '');
-      tx.appendChild(el('div', 'mmeta', meta));
-      li.appendChild(tx);
-      var ac = el('div', 'macts');
-      var ed = el('button', 'quiet', 'Edit'); ed.type = 'button';
-      ed.setAttribute('aria-label', 'Edit ' + c.word); ed.setAttribute('data-edit', c.id);
-      ed.addEventListener('click', function () { openEdit(c.id); });
-      var dl = el('button', 'quiet danger', 'Delete'); dl.type = 'button';
-      dl.setAttribute('aria-label', 'Delete ' + c.word);
-      dl.addEventListener('click', function () {
-        snapshot();
-        state.cards = state.cards.filter(function (x) { return x.id !== c.id; });
-        cleanup(); save(); renderAll();
-        showToast('Card deleted', true);
+    var groups = [];
+    if (mFilterVal === 'all') {
+      if (state.cats.length) {
+        state.cats.forEach(function (c) { var l = cardsIn(c.id); if (l.length) groups.push({ title: c.name, ci: c.ci, cards: l }); });
+        var un = cardsIn('none'); if (un.length) groups.push({ title: 'Uncategorized', ci: null, cards: un });
+      } else if (state.cards.length) groups.push({ title: null, ci: null, cards: state.cards.slice() });
+    } else {
+      var one = cardsIn(mFilterVal);
+      if (one.length) groups.push({ title: null, ci: null, cards: one });
+    }
+    if (!groups.length) cl.appendChild(el('li', 'mempty', state.cards.length ? 'No cards here.' : 'No cards yet. Open the Add card tab to make your first one.'));
+    var focusSel = mFocus; mFocus = null;
+    groups.forEach(function (g) {
+      if (g.title) {
+        var gh = el('li', 'mgh');
+        if (g.ci != null) { var d = el('span', 'dot'); d.style.background = 'var(--c' + g.ci + ')'; gh.appendChild(d); }
+        gh.appendChild(el('span', '', g.title));
+        cl.appendChild(gh);
+      }
+      g.cards.forEach(function (c, idx) {
+        var li = el('li', 'mrow');
+        var th = el('span', 'mthumb');
+        if (c.img) { var im = document.createElement('img'); im.src = c.img; im.alt = ''; th.appendChild(im); }
+        else th.innerHTML = SPEAKER;
+        li.appendChild(th);
+        var tx = el('div', 'mtext');
+        tx.appendChild(el('div', 'mname', c.word));
+        var cat = catById(c.cat);
+        var meta = (cat ? cat.name : 'No category') + ' \u00b7 ' + (c.speed ? c.speed + 'x' : 'Auto speed') + (c.audio ? ' \u00b7 Your voice' : '') + (c.example ? ' \u00b7 Example' : '');
+        tx.appendChild(el('div', 'mmeta', meta));
+        li.appendChild(tx);
+        var mv = el('div', 'mmove');
+        [['up', '\u25b2', 'Move ' + c.word + ' up', idx === 0], ['down', '\u25bc', 'Move ' + c.word + ' down', idx === g.cards.length - 1]].forEach(function (d) {
+          var bt = el('button', 'quiet mbtn', d[1]); bt.type = 'button';
+          bt.setAttribute('aria-label', d[2]); bt.setAttribute('data-mv', c.id + ':' + d[0]);
+          bt.disabled = d[3];
+          bt.addEventListener('click', function () { moveCard(c.id, d[0] === 'up' ? -1 : 1); });
+          mv.appendChild(bt);
+        });
+        li.appendChild(mv);
+        var ac = el('div', 'macts');
+        var ed = el('button', 'quiet', 'Edit'); ed.type = 'button';
+        ed.setAttribute('aria-label', 'Edit ' + c.word); ed.setAttribute('data-edit', c.id);
+        ed.addEventListener('click', function () { openEdit(c.id); });
+        var dl = el('button', 'quiet danger', 'Delete'); dl.type = 'button';
+        dl.setAttribute('aria-label', 'Delete ' + c.word);
+        dl.addEventListener('click', function () {
+          snapshot();
+          state.cards = state.cards.filter(function (x) { return x.id !== c.id; });
+          cleanup(); save(); renderAll();
+          showToast('Card deleted', true);
+        });
+        ac.appendChild(ed); ac.appendChild(dl); li.appendChild(ac);
+        cl.appendChild(li);
       });
-      ac.appendChild(ed); ac.appendChild(dl); li.appendChild(ac);
-      cl.appendChild(li);
     });
+    if (focusSel) {
+      var f = cl.querySelector('[data-mv="' + focusSel + '"]');
+      if (f && f.disabled) f = cl.querySelector('[data-mv="' + focusSel.split(':')[0] + ':' + (focusSel.slice(-2) === 'up' ? 'down' : 'up') + '"]');
+      if (f && !f.disabled) f.focus();
+    }
     $('clearEx').hidden = !(state.cards.some(function (c) { return c.example; }) || state.cats.some(function (c) { return c.example; }));
   }
   $('mFilter').addEventListener('change', function () { mFilterVal = $('mFilter').value; renderManage(); });
@@ -1550,7 +1599,7 @@ input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
     state.rate = +$('rate').value; paintRate(); save(); updateNote();
   });
 
-  var APP_BUILD = '2026-12-24 16:46';
+  var APP_BUILD = '2026-12-24 19:25';
 
   /* ---------- install support (only in the hosted app build) ---------- */
   if (window.__PWA) {
